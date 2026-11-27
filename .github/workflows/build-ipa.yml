@@ -10,29 +10,20 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Find Project & Build Archive
+      - name: Create Dummy Local.xcconfig & Build Archive
         run: |
-          echo "=== Repo structure ==="
-          find . -maxdepth 3 -not -path '*/.*'
-          
-          PROJ=$(find . -maxdepth 4 -name "*.xcodeproj" | head -n 1)
-          if [ -z "$PROJ" ]; then
-            echo "No .xcodeproj found!"
-            exit 1
-          fi
-          
-          echo "Using project: $PROJ"
-          SCHEME=$(xcodebuild -project "$PROJ" -list -json | python3 -c "import sys, json; schemes = json.load(sys.stdin)['project']['schemes']; print(next((s for s in schemes if 'Voice' in s or 'App' in s or 'iOS' in s), schemes[0]))")
-          echo "Using scheme: $SCHEME"
+          mkdir -p Examples/VoicesApp/Config
+          touch Examples/VoicesApp/Config/Local.xcconfig
           
           xcodebuild archive \
-            -project "$PROJ" \
-            -scheme "$SCHEME" \
+            -project Examples/VoicesApp/VoicesApp.xcodeproj \
+            -scheme VoicesApp \
             -destination "generic/platform=iOS" \
             -archivePath build/App.xcarchive \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY=""
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM=""
 
       - name: Package IPA
         run: |
